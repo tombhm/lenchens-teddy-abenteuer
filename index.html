@@ -60,6 +60,17 @@
       height: 100%;
       display: block;
     }
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      background: rgba(21, 12, 26, 0.86);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
     #overlay, #finale {
       position: fixed;
       inset: 0;
@@ -134,6 +145,17 @@
   </style>
 </head>
 <body>
+  <div id="start-screen">
+    <div class="card">
+      <h2>Lenchens Teddy-Abenteuer 🧸</h2>
+      <p>
+        Die Suche nach den verlorenen Teddys im verschneiten Weihnachtsdorf.<br><br>
+        Finde alle <strong>5 Teddys</strong> und den <strong>goldenen Schlüssel</strong>, weiche den Schneemonstern aus und öffne das Nordtor.
+      </p>
+      <button class="btn" id="start-btn">Abenteuer starten</button>
+    </div>
+  </div>
+
   <div id="hud">
     <span id="hud-teddys">🧸 0/5</span>
     <span id="hud-hearts">❤️❤️❤️</span>
@@ -234,6 +256,7 @@
       player: { x: 17.5 * TILE, y: 21.5 * TILE, vx: 0, vy: 0, dir: "down", step: 0, invuln: 0 },
       hearts: 3,
       hasKey: false,
+      started: false,
       startTime: performance.now(),
       elapsed: 0,
       finished: false,
@@ -467,6 +490,12 @@
         ctx.fill();
       }
     }
+
+    document.getElementById("start-btn").addEventListener("click", () => {
+      state.started = true;
+      state.startTime = performance.now();
+      document.getElementById("start-screen").style.display = "none";
+    });
 
     document.getElementById("retry-btn").addEventListener("click", () => {
       state.hearts = 3;
