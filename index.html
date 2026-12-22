@@ -3,518 +3,2218 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Lenchens Teddy-Abenteuer</title>
+  <title>Lenchens Teddy-Abenteuer – Die Suche nach den verlorenen Teddys</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #1e1624;
-      --panel: rgba(255, 248, 250, 0.92);
-      --accent: #e56b9f;
-      --accent-dark: #b84274;
-      --gold: #e6b84c;
-      --text: #3a2330;
+      --pink-soft: #ffd6e7;
+      --pink-main: #f472b6;
+      --pink-deep: #db2777;
+      --cream: #fff9f0;
+      --gold: #f59e0b;
+      --ice: #dbeafe;
+      --plum: #4a2c40;
     }
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      background: radial-gradient(circle at top, #392842, var(--bg));
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      color: var(--text);
+      overflow: hidden;
+      background: linear-gradient(135deg, #fce7f3 0%, #e0f2fe 50%, #fef3c7 100%);
+      font-family: 'Quicksand', sans-serif;
+      color: var(--plum);
+      touch-action: none;
+    }
+
+    h1, h2, h3, .font-title {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
       overflow: hidden;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
     }
-    #hud {
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #e8f4fc;
+    }
+
+    /* Schmale, niedliche Pastell-HUD-Leiste oben */
+    .hud-bar {
       position: fixed;
       top: 10px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 10;
+      z-index: 30;
       display: flex;
+      align-items: center;
       gap: 10px;
       flex-wrap: wrap;
       justify-content: center;
-      background: var(--panel);
-      padding: 8px 14px;
+      padding: 7px 14px;
+      background: rgba(255, 249, 240, 0.9);
+      backdrop-filter: blur(10px);
+      border: 2px solid #fbcfe8;
       border-radius: 999px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+      box-shadow: 0 8px 24px rgba(157, 23, 77, 0.14);
+      max-width: calc(100vw - 16px);
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1.5px solid #fce7f3;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #5b2d48;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(244, 114, 182, 0.12);
+    }
+
+    .hud-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #fff1f2;
+      border: 1.5px solid #fbcfe8;
+      color: #be185d;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .hud-btn:hover {
+      transform: scale(1.08);
+      background: #ffe4e6;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Toast-Hinweis */
+    #toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.95);
+      border: 2px solid #f9a8d4;
+      color: #831843;
+      font-family: 'Fredoka', sans-serif;
       font-weight: 600;
-      font-size: 14px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      box-shadow: 0 10px 25px rgba(219, 39, 119, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      text-align: center;
+      max-width: 90vw;
+      font-size: 0.95rem;
     }
-    #game-wrap {
-      position: relative;
-      width: min(96vw, 960px);
-      height: min(78vh, 620px);
-      border-radius: 18px;
-      overflow: hidden;
-      box-shadow: 0 18px 50px rgba(0,0,0,0.5);
-      border: 3px solid rgba(255, 220, 235, 0.45);
-      background: #dcebf7;
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
     }
-    canvas {
+
+    /* Touch D-Pad */
+    .dpad {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      z-index: 30;
+      display: grid;
+      grid-template-columns: repeat(3, 56px);
+      grid-template-rows: repeat(3, 56px);
+      gap: 6px;
+      opacity: 0.88;
+    }
+
+    @media (max-width: 640px) {
+      .dpad {
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 16px;
+        grid-template-columns: repeat(3, 58px);
+        grid-template-rows: repeat(3, 58px);
+      }
+      .hud-bar {
+        gap: 6px;
+        padding: 6px 10px;
+      }
+      .hud-pill {
+        font-size: 0.78rem;
+        padding: 3px 8px;
+      }
+    }
+
+    .dpad-btn {
       width: 100%;
       height: 100%;
-      display: block;
-    }
-    #start-screen {
-      position: fixed;
-      inset: 0;
-      z-index: 35;
-      background: rgba(21, 12, 26, 0.86);
-      backdrop-filter: blur(6px);
+      border-radius: 18px;
+      background: rgba(255, 249, 240, 0.82);
+      border: 2px solid #f9a8d4;
+      color: #9d174d;
+      font-size: 1.35rem;
+      font-weight: 700;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      box-shadow: 0 6px 14px rgba(157, 23, 77, 0.16);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      transition: transform 0.08s ease, background 0.1s ease;
     }
-    #overlay, #finale {
+
+    .dpad-btn.active,
+    .dpad-btn:active {
+      background: rgba(244, 114, 182, 0.92);
+      color: #ffffff;
+      transform: scale(0.92);
+      border-color: #db2777;
+    }
+
+    .dpad-center {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: rgba(255, 214, 231, 0.45);
+      border: 1.5px dashed rgba(244, 114, 182, 0.5);
+      pointer-events: none;
+    }
+
+    /* Overlays */
+    .overlay {
       position: fixed;
       inset: 0;
-      z-index: 30;
-      background: rgba(24, 15, 28, 0.82);
-      display: none;
+      z-index: 50;
+      display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 18px;
+      background: rgba(74, 44, 64, 0.42);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.35s ease;
     }
+
+    .overlay.hidden {
+      display: none !important;
+    }
+
     .card {
+      background: linear-gradient(180deg, #fffdf9 0%, #fff1f5 100%);
+      border: 3px solid #fbcfe8;
+      border-radius: 30px;
+      box-shadow: 0 24px 60px rgba(131, 24, 67, 0.28);
       max-width: 560px;
       width: 100%;
-      background: #fff8fa;
-      border-radius: 22px;
-      padding: 28px;
+      padding: 30px 26px;
       text-align: center;
-      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+      position: relative;
+      max-height: 92vh;
+      overflow-y: auto;
     }
-    .card h1, .card h2 { margin-top: 0; color: var(--accent-dark); }
-    .btn {
-      display: inline-block;
-      margin: 8px 6px 0;
-      padding: 12px 22px;
-      border: none;
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 32px;
       border-radius: 999px;
-      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
-      color: #fff;
-      font-weight: 700;
-      font-size: 15px;
-      cursor: pointer;
-      text-decoration: none;
-    }
-    .btn.secondary {
-      background: #e9d7e0;
-      color: var(--text);
-    }
-    #pdf-box {
-      display: none;
-      margin-top: 16px;
-      text-align: center;
-    }
-    #pdf-box iframe {
-      width: 100%;
-      height: 300px;
-      border: 1px solid #d9bfd0;
-      border-radius: 12px;
-    }
-    #dpad {
-      position: fixed;
-      bottom: 14px;
-      left: 14px;
-      z-index: 20;
-      display: none;
-      grid-template-columns: repeat(3, 52px);
-      grid-template-rows: repeat(3, 52px);
-      gap: 6px;
-    }
-    @media (hover: none) and (pointer: coarse) {
-      #dpad { display: grid; }
-      #game-wrap { height: min(64vh, 520px); }
-    }
-    .pad-btn {
       border: none;
-      border-radius: 14px;
-      background: rgba(255, 248, 250, 0.88);
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--accent-dark);
+      background: linear-gradient(135deg, #f472b6 0%, #db2777 100%);
+      color: #ffffff;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(219, 39, 119, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 14px 28px rgba(219, 39, 119, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+      box-shadow: 0 10px 24px rgba(217, 119, 6, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .btn-gold:hover {
+      box-shadow: 0 14px 28px rgba(217, 119, 6, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.55);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 22px;
+      border-radius: 999px;
+      border: 2px solid #f9a8d4;
+      background: #ffffff;
+      color: #9d174d;
+      font-family: 'Fredoka', sans-serif;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #fdf2f8;
+      transform: translateY(-1px);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .float-anim {
+      animation: floatSlow 3s ease-in-out infinite;
+    }
+
+    .gift-text {
+      white-space: pre-line;
+      line-height: 1.65;
+      font-size: 1.03rem;
+      color: #5b2d48;
+      font-weight: 600;
+    }
+
+    .heart-icon {
+      display: inline-block;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+
+    .heart-lost {
+      opacity: 0.25;
+      filter: grayscale(1);
+    }
+
+    /* PDF Modal */
+    .pdf-card {
+      max-width: 820px;
+      width: 100%;
+      padding: 22px;
+    }
+
+    .pdf-frame-wrap {
+      width: 100%;
+      height: 58vh;
+      min-height: 300px;
+      border-radius: 18px;
+      border: 2px dashed #f9a8d4;
+      background: #fff9f0;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .pdf-frame-wrap iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #ffffff;
     }
   </style>
 </head>
 <body>
-  <div id="start-screen">
-    <div class="card">
-      <h2>Lenchens Teddy-Abenteuer 🧸</h2>
-      <p>
-        Die Suche nach den verlorenen Teddys im verschneiten Weihnachtsdorf.<br><br>
-        Finde alle <strong>5 Teddys</strong> und den <strong>goldenen Schlüssel</strong>, weiche den Schneemonstern aus und öffne das Nordtor.
-      </p>
-      <button class="btn" id="start-btn">Abenteuer starten</button>
+  <div id="game-wrapper">
+    <!-- Haupt-Spiel-Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Kompakte Pastell-HUD-Leiste oben -->
+    <div id="hud" class="hud-bar">
+      <div class="hud-pill" title="Gesammelte Teddys">
+        <span>🧸</span>
+        <span id="hud-teddies">0/5</span>
+      </div>
+      <div class="hud-pill" title="Verbleibende Herzen">
+        <span id="hud-hearts"></span>
+      </div>
+      <div class="hud-pill" title="Goldener Schlüssel">
+        <span>🔑</span>
+        <span id="hud-key">nicht gefunden</span>
+      </div>
+      <div class="hud-pill" title="Spielzeit">
+        <span>⏱️</span>
+        <span id="hud-time">00:00</span>
+      </div>
+      <button id="btn-sound" class="hud-btn" title="Ton ein/ausschalten" aria-label="Ton ein oder ausschalten">
+        <span id="sound-icon">🔊</span>
+      </button>
     </div>
-  </div>
 
-  <div id="hud">
-    <span id="hud-teddys">🧸 0/5</span>
-    <span id="hud-hearts">❤️❤️❤️</span>
-    <span id="hud-key">🔑 Nein</span>
-    <span id="hud-time">⏱️ 00:00</span>
-  </div>
+    <!-- Kleiner Status-Toast -->
+    <div id="toast"></div>
 
-  <div id="game-wrap">
-    <canvas id="game" width="960" height="620"></canvas>
-  </div>
-
-  <div id="dpad">
-    <div></div>
-    <button class="pad-btn" data-dir="up">▲</button>
-    <div></div>
-    <button class="pad-btn" data-dir="left">◀</button>
-    <div></div>
-    <button class="pad-btn" data-dir="right">▶</button>
-    <div></div>
-    <button class="pad-btn" data-dir="down">▼</button>
-    <div></div>
-  </div>
-
-  <div id="overlay">
-    <div class="card">
-      <h2>Oh nein, alle Herzen sind leer! ❄️</h2>
-      <p>Die Schneemonster waren kurz schneller. Versuch den Abschnitt einfach noch einmal!</p>
-      <button class="btn" id="retry-btn">Nochmal versuchen</button>
+    <!-- Touch- & Maus-Steuerkreuz (D-Pad) -->
+    <div id="dpad" class="dpad" aria-label="Steuerkreuz">
+      <div></div>
+      <button class="dpad-btn" data-dir="up" aria-label="Nach oben">▲</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="left" aria-label="Nach links">◄</button>
+      <div class="dpad-center"></div>
+      <button class="dpad-btn" data-dir="right" aria-label="Nach rechts">►</button>
+      <div></div>
+      <button class="dpad-btn" data-dir="down" aria-label="Nach unten">▼</button>
+      <div></div>
     </div>
-  </div>
 
-  <div id="finale">
-    <div class="card">
-      <h2>DU HAST ES GESCHAFFT, LENCHEN! ❤️</h2>
-      <p>
-        Du hast alle kleinen Teddys gefunden und das Weihnachtsdorf gerettet.<br><br>
-        Aber Moment … dein eigentliches Geschenk wartet noch auf dich!<br>
-        Dieses Weihnachten bekommst du deinen ganz eigenen <strong>Build-A-Bear</strong>!<br>
-        Du darfst dir deinen persönlichen Kuschelfreund selbst aussuchen.<br>
-        Ich freue mich schon darauf, ihn kennenzulernen.<br><br>
-        <strong>Frohe Weihnachten, mein Lieblings-Lenchen! ❤️🧸</strong>
-      </p>
-      <button class="btn" id="open-gift-btn">MEIN GESCHENK ÖFFNEN</button>
-      <div id="pdf-box">
-        <iframe src="build-a-bear-gutschein.pdf" title="Build-A-Bear Gutschein"></iframe>
-        <br>
-        <a class="btn secondary" href="build-a-bear-gutschein.pdf" target="_blank" rel="noopener">
-          PDF separat öffnen / herunterladen
-        </a>
+    <!-- Start-Overlay -->
+    <div id="start-overlay" class="overlay">
+      <div class="card">
+        <div class="text-5xl mb-2 float-anim">🧸❄️🎀</div>
+        <h1 class="text-3xl sm:text-4xl font-bold text-pink-600 leading-tight">
+          Lenchens Teddy-Abenteuer
+        </h1>
+        <p class="font-title text-lg text-amber-600 font-medium mt-1 mb-4">
+          Die Suche nach den verlorenen Teddys
+        </p>
+        <div class="bg-white/80 border-2 border-pink-100 rounded-2xl p-4 text-sm text-left text-pink-950 space-y-1.5 mb-6 shadow-sm">
+          <p>🎯 Finde alle <strong>5 verlorenen Teddys</strong> im verschneiten Weihnachtsdorf.</p>
+          <p>🔑 Suche den <strong>goldenen Schlüssel</strong> hinter dem Fluss &amp; Tannenwald.</p>
+          <p>⛄ Weiche den frechen <strong>Schneemonstern</strong> aus – sammle <strong>Herzen</strong>, wenn du verletzt wirst!</p>
+          <p>🚪 Sobald du alles hast, öffnet sich das <strong>Nordtor</strong>.</p>
+          <p class="pt-1 text-pink-700 font-semibold">Steuerung: WASD / Pfeiltasten oder Steuerkreuz</p>
+        </div>
+        <button id="btn-start" class="btn-primary">
+          <span>SPIEL STARTEN</span>
+          <span>✨</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Game-Over-Overlay -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="text-5xl mb-3">🥺❄️</div>
+        <h2 class="text-3xl font-bold text-pink-600 mb-2">Oh nein!</h2>
+        <p class="text-pink-900 font-semibold mb-6">
+          Die frechen Schneemonster waren diesmal zu schnell. Möchtest du es nochmal versuchen?
+        </p>
+        <div class="flex flex-col sm:flex-row gap-3 justify-center">
+          <button id="btn-retry-checkpoint" class="btn-primary">
+            🔄 Nochmal versuchen
+          </button>
+          <button id="btn-restart-full" class="btn-secondary">
+            Neu starten
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finale-Überraschungs-Overlay -->
+    <div id="win-overlay" class="overlay hidden">
+      <div class="card">
+        <div class="text-4xl mb-2 float-anim">🎄🧸❤️🎉</div>
+        <div class="bg-white/85 border-2 border-pink-200 rounded-2xl p-5 mb-6 shadow-inner">
+          <p class="gift-text">DU HAST ES GESCHAFFT, LENCHEN! ❤️
+
+Du hast alle kleinen Teddys gefunden und das Weihnachtsdorf gerettet.
+
+Aber Moment … dein eigentliches Geschenk wartet noch auf dich!
+
+Dieses Weihnachten bekommst du deinen ganz eigenen Build-A-Bear!
+
+Du darfst dir deinen persönlichen Kuschelfreund selbst aussuchen.
+
+Ich freue mich schon darauf, ihn kennenzulernen.
+
+Frohe Weihnachten, mein Lieblings-Lenchen! ❤️🧸</p>
+        </div>
+        <p class="text-sm font-bold text-amber-600 mb-4" id="win-time-text"></p>
+        <button id="btn-open-gift" class="btn-primary btn-gold text-lg">
+          🎁 MEIN GESCHENK ÖFFNEN
+        </button>
+      </div>
+    </div>
+
+    <!-- Gutschein-PDF-Modal -->
+    <div id="pdf-overlay" class="overlay hidden">
+      <div class="card pdf-card">
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <h3 class="font-title text-2xl font-bold text-pink-600">🎁 Dein Build-A-Bear Gutschein</h3>
+          <button id="btn-close-pdf" class="hud-btn" aria-label="Schließen">✕</button>
+        </div>
+
+        <!--
+          ==================================================================
+          HIER DEINE ECHTE PDF-DATEI EINSETZEN:
+          Lege deine PDF-Datei in denselben Ordner wie diese HTML-Datei
+          und benenne sie "build-a-bear-gutschein.pdf" — ODER ändere das
+          src-Attribut im <iframe> und das href-Attribut im Download-Link.
+          ==================================================================
+        -->
+        <div class="pdf-frame-wrap mb-4">
+          <iframe
+            id="pdf-iframe"
+            src="build-a-bear-gutschein.pdf"
+            title="Build-A-Bear Gutschein PDF"
+          ></iframe>
+          <!-- Fallback-Hinweis hinter/bei fehlender PDF -->
+          <div id="pdf-fallback" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-amber-50/95 pointer-events-none" style="z-index: 0; display: none;">
+            <div class="text-4xl mb-2">📄🧸</div>
+            <p class="font-title text-lg font-bold text-pink-700 mb-1">
+              PDF-Platzhalter bereit
+            </p>
+            <p class="text-sm text-pink-900 max-w-md">
+              Lege deine Gutschein-Datei als <strong>build-a-bear-gutschein.pdf</strong> in denselben Ordner wie diese HTML-Datei (oder passe den Pfad im HTML-Code an).
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <a
+            id="pdf-download-link"
+            href="build-a-bear-gutschein.pdf"
+            download="build-a-bear-gutschein.pdf"
+            class="btn-primary btn-gold"
+            style="text-decoration: none; font-size: 1rem; padding: 11px 24px;"
+          >
+            ⬇️ Gutschein öffnen / herunterladen
+          </a>
+          <button id="btn-close-pdf-bottom" class="btn-secondary">
+            Zurück zur Nachricht
+          </button>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    const TILE = 40;
-    const COLS = 36;
-    const ROWS = 26;
-    const canvas = document.getElementById("game");
-    const ctx = canvas.getContext("2d");
+    (() => {
+      // ============================================================
+      // 1. KONFIGURATION & GRUNDDATEN
+      // ============================================================
+      const TILE = 48;
+      const COLS = 40;
+      const ROWS = 30;
+      const WORLD_W = COLS * TILE;
+      const WORLD_H = ROWS * TILE;
 
-    // 0 = Schneeweg/Lichtung, 1 = Baum (Stamm-Kollision), 2 = Haus, 3 = Wasser, 4 = Brücke, 5 = Tor
-    const map = Array.from({ length: ROWS }, (_, r) =>
-      Array.from({ length: COLS }, (_, c) => {
-        if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1) return 1;
-        if (r === 1 && (c === 17 || c === 18)) return 5; // Ausgangstor im Norden
-        if ((r === 13 || r === 14) && c >= 1 && c <= COLS - 2) return (c >= 16 && c <= 19) ? 4 : 3;
-        if (c === 17 || c === 18) return 0; // Hauptweg
-        if (r === 7 || r === 19) return 0; // Querwege
-        return 1;
-      })
-    );
+      // Tile-Typen
+      const T = {
+        SNOW: 0,
+        PATH: 1,
+        WATER: 2,
+        BRIDGE: 3,
+        TREE: 4,
+        TREE_DECO: 5,
+        FENCE: 6,
+        GATE_FLOOR: 7,
+        ICE_DECO: 8
+      };
 
-    // Lichtungen & Waldwege freischalten
-    const clearArea = (c0, r0, w, h) => {
-      for (let r = r0; r < r0 + h; r++) {
-        for (let c = c0; c < c0 + w; c++) {
-          if (r > 0 && r < ROWS - 1 && c > 0 && c < COLS - 1 && map[r][c] === 1) {
-            map[r][c] = 0;
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // UI-Elemente
+      const hudTeddies = document.getElementById('hud-teddies');
+      const hudHearts = document.getElementById('hud-hearts');
+      const hudKey = document.getElementById('hud-key');
+      const hudTime = document.getElementById('hud-time');
+      const toastEl = document.getElementById('toast');
+      const startOverlay = document.getElementById('start-overlay');
+      const gameOverOverlay = document.getElementById('gameover-overlay');
+      const winOverlay = document.getElementById('win-overlay');
+      const pdfOverlay = document.getElementById('pdf-overlay');
+      const winTimeText = document.getElementById('win-time-text');
+      const soundIcon = document.getElementById('sound-icon');
+
+      // ============================================================
+      // 2. WEB AUDIO API – NIEDLICHE SOUND-EFFEKTE
+      // ============================================================
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!soundEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
           }
+          if (audioCtx && audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+        } catch (e) {
+          return null;
         }
+        return audioCtx;
       }
-    };
-    clearArea(3, 3, 5, 5);    // Teddy 1 (Nordwest)
-    clearArea(28, 3, 5, 5);   // Teddy 2 (Nordost)
-    clearArea(30, 16, 5, 5);  // Teddy 3 (Ost)
-    clearArea(4, 20, 5, 5);   // Teddy 4 (Südwest)
-    clearArea(24, 20, 6, 5);  // Teddy 5 (Südost)
-    clearArea(9, 5, 4, 4);    // Goldener Schlüssel
-    clearArea(16, 20, 4, 4);  // Startbereich
 
-    const houses = [
-      { c: 12, r: 5, w: 3, h: 2 },
-      { c: 21, r: 5, w: 3, h: 2 },
-      { c: 11, r: 16, w: 3, h: 2 }
-    ];
-
-    const state = {
-      player: { x: 17.5 * TILE, y: 21.5 * TILE, vx: 0, vy: 0, dir: "down", step: 0, invuln: 0 },
-      hearts: 3,
-      hasKey: false,
-      started: false,
-      startTime: performance.now(),
-      elapsed: 0,
-      finished: false,
-      teddys: [
-        { x: 5 * TILE, y: 5 * TILE, found: false },
-        { x: 30 * TILE, y: 5 * TILE, found: false },
-        { x: 32 * TILE, y: 18 * TILE, found: false },
-        { x: 6 * TILE, y: 22 * TILE, found: false },
-        { x: 26 * TILE, y: 22 * TILE, found: false }
-      ],
-      key: { x: 10.5 * TILE, y: 6.5 * TILE, found: false },
-      extraHearts: [
-        { x: 18 * TILE, y: 7.5 * TILE, taken: false },
-        { x: 28 * TILE, y: 19.5 * TILE, taken: false }
-      ],
-      enemies: [
-        { x: 14 * TILE, y: 7.5 * TILE, minX: 6 * TILE, maxX: 28 * TILE, speed: 1.3, dir: 1 },
-        { x: 22 * TILE, y: 19.5 * TILE, minX: 8 * TILE, maxX: 31 * TILE, speed: 1.5, dir: -1 }
-      ],
-      snow: Array.from({ length: 70 }, () => ({
-        x: Math.random() * 960,
-        y: Math.random() * 620,
-        r: 1.5 + Math.random() * 2.5,
-        s: 0.6 + Math.random() * 1.2
-      }))
-    };
-
-    const keys = {};
-    window.addEventListener("keydown", (e) => { keys[e.key.toLowerCase()] = true; });
-    window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
-
-    document.querySelectorAll(".pad-btn").forEach((btn) => {
-      const dir = btn.dataset.dir;
-      const setDir = (val) => { keys["pad_" + dir] = val; };
-      btn.addEventListener("pointerdown", () => setDir(true));
-      btn.addEventListener("pointerup", () => setDir(false));
-      btn.addEventListener("pointerleave", () => setDir(false));
-    });
-
-    function isBlocked(px, py) {
-      const c = Math.floor(px / TILE);
-      const r = Math.floor(py / TILE);
-      if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return true;
-      const t = map[r][c];
-      if (t === 3) return true;
-      if (t === 5 && !(state.hasKey && state.teddys.every((td) => td.found))) return true;
-      for (const h of houses) {
-        if (c >= h.c && c < h.c + h.w && r >= h.r && r < h.r + h.h) return true;
+      function playTone(freq, duration = 0.14, type = 'sine', vol = 0.12, slideTo = null, delay = 0) {
+        const ac = ensureAudio();
+        if (!ac) return;
+        try {
+          const now = ac.currentTime + delay;
+          const osc = ac.createOscillator();
+          const gain = ac.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (slideTo !== null) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(vol, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ac.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
       }
-      // Kleine Stamm-Hitbox für Bäume
-      if (t === 1) {
-        const lx = (px % TILE) / TILE;
-        const ly = (py % TILE) / TILE;
-        if (lx > 0.32 && lx < 0.68 && ly > 0.58 && ly < 0.92) return true;
+
+      function sfxTeddy() {
+        playTone(523.25, 0.12, 'triangle', 0.14, null, 0);
+        playTone(659.25, 0.12, 'triangle', 0.14, null, 0.09);
+        playTone(783.99, 0.22, 'triangle', 0.15, null, 0.18);
+        playTone(1046.5, 0.28, 'sine', 0.12, null, 0.27);
       }
-      return false;
-    }
 
-    function movePlayer() {
-      const p = state.player;
-      let dx = 0, dy = 0;
-      if (keys["w"] || keys["arrowup"] || keys["pad_up"]) dy -= 1;
-      if (keys["s"] || keys["arrowdown"] || keys["pad_down"]) dy += 1;
-      if (keys["a"] || keys["arrowleft"] || keys["pad_left"]) dx -= 1;
-      if (keys["d"] || keys["arrowright"] || keys["pad_right"]) dx += 1;
-
-      if (dx !== 0 && dy !== 0) { dx *= 0.7071; dy *= 0.7071; }
-      const speed = 3.1;
-      const nx = p.x + dx * speed;
-      const ny = p.y + dy * speed;
-
-      if (!isBlocked(nx, p.y)) p.x = nx;
-      if (!isBlocked(p.x, ny)) p.y = ny;
-
-      if (dx || dy) {
-        p.step += 0.18;
-        if (Math.abs(dx) > Math.abs(dy)) p.dir = dx < 0 ? "left" : "right";
-        else p.dir = dy < 0 ? "up" : "down";
+      function sfxKey() {
+        playTone(698.46, 0.12, 'sine', 0.14, null, 0);
+        playTone(880.0, 0.12, 'sine', 0.14, null, 0.1);
+        playTone(1174.66, 0.2, 'sine', 0.15, null, 0.2);
+        playTone(1396.91, 0.35, 'triangle', 0.12, null, 0.32);
       }
-      if (p.invuln > 0) p.invuln--;
-    }
 
-    function update() {
-      if (state.finished) return;
-      state.elapsed = (performance.now() - state.startTime) / 1000;
-      movePlayer();
-
-      const p = state.player;
-      for (const td of state.teddys) {
-        if (!td.found && Math.hypot(p.x - td.x, p.y - td.y) < 26) td.found = true;
+      function sfxHeart() {
+        playTone(440, 0.1, 'sine', 0.12, 660, 0);
+        playTone(660, 0.16, 'sine', 0.12, 880, 0.1);
       }
-      if (!state.key.found && Math.hypot(p.x - state.key.x, p.y - state.key.y) < 26) state.key.found = true;
 
-      for (const eh of state.extraHearts) {
-        if (!eh.taken && Math.hypot(p.x - eh.x, p.y - eh.y) < 26) {
-          eh.taken = true;
-          state.hearts = Math.min(3, state.hearts + 1);
+      function sfxHurt() {
+        playTone(260, 0.18, 'sawtooth', 0.1, 110, 0);
+        playTone(180, 0.18, 'triangle', 0.12, 85, 0.08);
+      }
+
+      function sfxGateOpen() {
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+        notes.forEach((n, i) => playTone(n, 0.28, 'triangle', 0.13, null, i * 0.09));
+      }
+
+      function sfxWin() {
+        const melody = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5];
+        const delays = [0, 0.11, 0.22, 0.33, 0.48, 0.59, 0.72];
+        melody.forEach((n, i) => playTone(n, 0.32, 'triangle', 0.14, null, delays[i]));
+      }
+
+      // ============================================================
+      // 3. SPIELWELT (TILEMAP 40x30) AUFBAUEN
+      // ============================================================
+      let map = [];
+      let houses = [];
+      let lanterns = [];
+      let gifts = [];
+      let snowmenDeco = [];
+      let stringLights = [];
+
+      // Ausgangstor oben in der Mitte
+      const gate = {
+        tx: 19,
+        ty: 1,
+        x: 19 * TILE,
+        y: 1 * TILE,
+        w: 2 * TILE,
+        h: TILE,
+        open: false,
+        openAnim: 0
+      };
+
+      function setTile(tx, ty, val) {
+        if (tx >= 0 && tx < COLS && ty >= 0 && ty < ROWS) {
+          map[ty][tx] = val;
         }
       }
 
-      for (const en of state.enemies) {
-        en.x += en.dir * en.speed;
-        if (en.x < en.minX || en.x > en.maxX) en.dir *= -1;
-        if (p.invuln === 0 && Math.hypot(p.x - en.x, p.y - en.y) < 24) {
-          state.hearts--;
-          p.invuln = 60;
-          p.x += (p.x < en.x ? -1 : 1) * 24;
-          if (state.hearts <= 0) {
-            document.getElementById("overlay").style.display = "flex";
+      function fillRect(x1, y1, x2, y2, val) {
+        for (let y = y1; y <= y2; y++) {
+          for (let x = x1; x <= x2; x++) {
+            setTile(x, y, val);
           }
         }
       }
 
-      const gateOpen = state.hasKey && state.teddys.every((td) => td.found);
-      if (gateOpen && p.y < 2.2 * TILE && Math.abs(p.x - 18 * TILE) < 48) {
-        state.finished = true;
-        document.getElementById("finale").style.display = "flex";
+      function buildWorld() {
+        map = Array.from({ length: ROWS }, () => Array(COLS).fill(T.SNOW));
+        houses = [];
+        lanterns = [];
+        gifts = [];
+        snowmenDeco = [];
+        stringLights = [];
+
+        // Außenrand aus verschneiten Tannenbäumen
+        for (let x = 0; x < COLS; x++) {
+          setTile(x, 0, T.TREE);
+          setTile(x, ROWS - 1, T.TREE);
+        }
+        for (let y = 0; y < ROWS; y++) {
+          setTile(0, y, T.TREE);
+          setTile(COLS - 1, y, T.TREE);
+        }
+
+        // Glitzernder Fluss horizontal durch die untere-mittlere Welt
+        for (let x = 1; x < COLS - 1; x++) {
+          let fy = 19;
+          if (x < 10) fy = 20;
+          else if (x > 28) fy = 18;
+          setTile(x, fy, T.WATER);
+          setTile(x, fy + 1, T.WATER);
+        }
+
+        // Zwei Holzbrücken über den Fluss
+        // West-Brücke (x=10..11)
+        fillRect(10, 19, 11, 21, T.BRIDGE);
+        // Ost-Brücke (x=28..29)
+        fillRect(28, 18, 29, 20, T.BRIDGE);
+
+        // Hauptwege im Weihnachtsdorf & zu den Regionen
+        // Zentraler Dorfplatz
+        fillRect(15, 11, 24, 15, T.PATH);
+        // Weg zum Ausgangstor (Norden)
+        fillRect(19, 2, 20, 11, T.PATH);
+        fillRect(18, 1, 21, 2, T.GATE_FLOOR);
+        // Tor-Zäune links und rechts vom Nordtor
+        fillRect(14, 1, 18, 1, T.FENCE);
+        fillRect(21, 1, 25, 1, T.FENCE);
+
+        // Weg nach Westen (Dorf -> Westwald & West-Brücke)
+        fillRect(5, 13, 15, 14, T.PATH);
+        fillRect(10, 13, 11, 19, T.PATH);
+        // Weg nach Osten (Dorf -> Ostwald & Ost-Brücke)
+        fillRect(24, 13, 35, 14, T.PATH);
+        fillRect(28, 13, 29, 18, T.PATH);
+
+        // Wege im Süden (hinter dem Fluss)
+        fillRect(5, 23, 35, 24, T.PATH);
+        fillRect(10, 22, 11, 24, T.PATH);
+        fillRect(28, 21, 29, 24, T.PATH);
+        // Pfad zur Schlüssel-Lichtung im Südosten
+        fillRect(32, 24, 34, 27, T.PATH);
+        // Pfad in den Südwesten (Teddy-Versteck)
+        fillRect(4, 24, 6, 27, T.PATH);
+
+        // Garantierte, breite Wege & freie Lichtungen zu allen 5 Teddys + Schlüssel
+        // Teddy #1 (Nordwest-Wald: 4.5, 5.5)
+        fillRect(4, 5, 5, 14, T.PATH);
+        fillRect(3, 4, 6, 6, T.PATH);
+        // Teddy #2 (Nordost-Wald: 35.5, 4.5)
+        fillRect(34, 4, 35, 14, T.PATH);
+        fillRect(33, 3, 36, 6, T.PATH);
+        // Teddy #3 (Südwest-Lichtung: 5.5, 26.5)
+        fillRect(4, 25, 6, 27, T.PATH);
+        // Teddy #4 (Süd-Mitte: 19.5, 26.5)
+        fillRect(19, 23, 20, 27, T.PATH);
+        fillRect(18, 25, 21, 27, T.PATH);
+        // Teddy #5 (Ost-Wald: 33.5, 12.0)
+        fillRect(32, 11, 34, 14, T.PATH);
+        // Goldener Schlüssel (Südost-Lichtung: 33.5, 26.5)
+        fillRect(32, 23, 34, 27, T.PATH);
+        fillRect(32, 25, 35, 27, T.PATH);
+
+        // Süße Häuschen im Weihnachtsdorf (mit Kollision)
+        houses = [
+          { x: 14 * TILE, y: 7.5 * TILE, w: 3 * TILE, h: 2.6 * TILE, roof: '#f472b6', wall: '#fff5eb', smoke: 0 },
+          { x: 23 * TILE, y: 7.5 * TILE, w: 3 * TILE, h: 2.6 * TILE, roof: '#60a5fa', wall: '#fff8f0', smoke: 2 },
+          { x: 12.2 * TILE, y: 15.2 * TILE, w: 2.8 * TILE, h: 2.4 * TILE, roof: '#fb7185', wall: '#fef3c7', smoke: 4 },
+          { x: 25 * TILE, y: 15.2 * TILE, w: 2.8 * TILE, h: 2.4 * TILE, roof: '#a78bfa', wall: '#fff7ed', smoke: 1.5 }
+        ];
+
+        // Dekorative Bäume im verwinkelten Wald (ohne die Hauptwege zu blockieren)
+        const treeCoords = [
+          // Nordwestlicher Wald
+          [2,2],[3,2],[4,2],[5,2],[6,2],[7,2],[8,2],[9,2],[10,2],[11,2],[12,2],[13,2],
+          [2,3],[3,3],[5,3],[7,3],[8,3],[11,3],[13,3],
+          [2,4],[4,4],[6,4],[9,4],[12,4],
+          [2,5],[3,5],[5,5],[7,5],[8,5],[10,5],[11,5],
+          [2,6],[6,6],[8,6],[9,6],[12,6],
+          [2,7],[3,7],[4,7],[7,7],[10,7],[11,7],
+          [2,8],[5,8],[6,8],[8,8],[9,8],
+          [2,9],[3,9],[7,9],[11,9],[12,9],
+          [2,10],[4,10],[5,10],[6,10],[8,10],[9,10],
+          [2,11],[3,11],[7,11],[12,11],
+          [2,12],[4,12],[6,12],[8,12],
+          [2,15],[3,15],[4,15],[6,15],[7,15],[8,15],
+          [2,16],[5,16],[7,16],[8,16],
+          [2,17],[3,17],[4,17],[6,17],[16,17],[17,17],[21,17],[22,17],[23,17],
+          [2,18],[5,18],[8,18],
+
+          // Nordöstlicher Wald
+          [26,2],[27,2],[28,2],[29,2],[30,2],[31,2],[32,2],[33,2],[34,2],[35,2],[36,2],[37,2],
+          [26,3],[28,3],[30,3],[32,3],[34,3],[36,3],[37,3],
+          [27,4],[29,4],[31,4],[33,4],[35,4],[37,4],
+          [26,5],[28,5],[30,5],[32,5],[34,5],[36,5],
+          [27,6],[29,6],[33,6],[35,6],[37,6],
+          [26,7],[28,7],[30,7],[31,7],[34,7],[36,7],
+          [27,8],[29,8],[32,8],[35,8],[37,8],
+          [26,9],[30,9],[31,9],[33,9],[36,9],
+          [27,10],[28,10],[32,10],[34,10],[37,10],
+          [26,11],[29,11],[31,11],[33,11],[35,11],[36,11],
+          [32,12],[34,12],[36,12],[37,12],
+          [32,15],[33,15],[35,15],[36,15],[37,15],
+          [31,16],[34,16],[36,16],[37,16],
+          [32,17],[33,17],[35,17],[37,17],
+
+          // Südlicher Wald (hinter dem Fluss)
+          [2,21],[3,21],[4,21],[5,21],[6,21],[7,21],[8,21],
+          [2,22],[7,22],[8,22],[13,22],[14,22],[16,22],[17,22],[19,22],[20,22],[22,22],[23,22],[25,22],[26,22],
+          [13,25],[14,25],[15,25],[17,25],[18,25],[21,25],[22,25],[24,25],[25,25],[26,25],
+          [2,26],[3,26],[8,26],[9,26],[11,26],[12,26],[16,26],[19,26],[20,26],[23,26],[27,26],[28,26],[29,26],
+          [2,27],[3,27],[8,27],[9,27],[10,27],[14,27],[15,27],[18,27],[22,27],[25,27],[26,27],[36,27],[37,27],
+          [2,28],[3,28],[4,28],[5,28],[6,28],[7,28],[8,28],[9,28],[12,28],[13,28],[17,28],[21,28],[24,28],[28,28],[29,28],[30,28],[35,28],[36,28],[37,28],
+          // Schlüssel-Lichtung im Südosten rahmen
+          [31,22],[32,22],[35,22],[36,22],[37,22],
+          [36,23],[37,23],[36,24],[37,24],[36,25],[37,25],[36,26],[37,26]
+        ];
+
+        treeCoords.forEach(([x, y], idx) => {
+          // Sicherheitsprüfung: keine Wege, Brücken oder Häuser übermalen
+          if (map[y] && map[y][x] === T.SNOW) {
+            setTile(x, y, idx % 3 === 0 ? T.TREE_DECO : T.TREE);
+          }
+        });
+
+        // Explizite Sicherheitszonen (Clear-Zones): Kein Baum darf Teddys, Schlüssel,
+        // Extra-Herzen, Lenchens Startpunkt oder das Nordtor blockieren.
+        const clearZones = [
+          { x: 4.5, y: 5.5, r: 1.8 },   // Teddy #1
+          { x: 35.5, y: 4.5, r: 1.8 },  // Teddy #2
+          { x: 5.5, y: 26.5, r: 1.8 },  // Teddy #3
+          { x: 19.5, y: 26.5, r: 1.8 }, // Teddy #4
+          { x: 33.5, y: 12.0, r: 1.8 }, // Teddy #5
+          { x: 33.5, y: 26.5, r: 1.8 }, // Goldener Schlüssel
+          { x: 11.5, y: 11.5, r: 1.5 }, // Extra-Herz #1
+          { x: 28.5, y: 21.5, r: 1.5 }, // Extra-Herz #2
+          { x: 15.5, y: 23.5, r: 1.5 }, // Extra-Herz #3
+          { x: 19.5, y: 15.1, r: 1.6 }, // Lenchens Startpunkt
+          { x: 19.5, y: 2.0, r: 2.0 }   // Nordtor-Vorplatz
+        ];
+        for (let y = 1; y < ROWS - 1; y++) {
+          for (let x = 1; x < COLS - 1; x++) {
+            if (map[y][x] === T.TREE || map[y][x] === T.TREE_DECO) {
+              const blocked = clearZones.some(
+                (z) => Math.hypot(x + 0.5 - z.x, y + 0.5 - z.y) < z.r
+              );
+              if (blocked) setTile(x, y, T.SNOW);
+            }
+          }
+        }
+
+        // Große dekorierte Tanne in der Dorfmitte (als Wahrzeichen)
+        setTile(19, 13, T.TREE_DECO);
+
+        // Laternen entlang der Wege und am Tor
+        lanterns = [
+          { x: 18.4 * TILE, y: 2.3 * TILE },
+          { x: 21.6 * TILE, y: 2.3 * TILE },
+          { x: 18.4 * TILE, y: 6.5 * TILE },
+          { x: 21.6 * TILE, y: 6.5 * TILE },
+          { x: 15.3 * TILE, y: 11.4 * TILE },
+          { x: 24.4 * TILE, y: 11.4 * TILE },
+          { x: 15.3 * TILE, y: 15.4 * TILE },
+          { x: 24.4 * TILE, y: 15.4 * TILE },
+          { x: 9.7 * TILE, y: 18.6 * TILE },
+          { x: 12.1 * TILE, y: 18.6 * TILE },
+          { x: 27.7 * TILE, y: 17.6 * TILE },
+          { x: 30.1 * TILE, y: 17.6 * TILE },
+          { x: 18.2 * TILE, y: 23.2 * TILE },
+          { x: 21.8 * TILE, y: 23.2 * TILE },
+          { x: 32.5 * TILE, y: 26.8 * TILE }
+        ];
+
+        // Funkelnde Lichterketten über den Dorfplatz
+        stringLights = [
+          { x1: 15.3 * TILE, y1: 11.4 * TILE, x2: 24.4 * TILE, y2: 11.4 * TILE },
+          { x1: 15.3 * TILE, y1: 15.4 * TILE, x2: 24.4 * TILE, y2: 15.4 * TILE },
+          { x1: 18.4 * TILE, y1: 2.3 * TILE, x2: 21.6 * TILE, y2: 2.3 * TILE }
+        ];
+
+        // Dekorative Geschenkpakete im Dorf
+        gifts = [
+          { x: 18.1 * TILE, y: 13.3 * TILE, c: '#f472b6', r: '#fde047', s: 18 },
+          { x: 20.6 * TILE, y: 13.6 * TILE, c: '#60a5fa', r: '#ffffff', s: 16 },
+          { x: 19.7 * TILE, y: 14.3 * TILE, c: '#fb7185', r: '#fef08a', s: 14 },
+          { x: 15.8 * TILE, y: 10.6 * TILE, c: '#c084fc', r: '#fde047', s: 16 },
+          { x: 23.8 * TILE, y: 10.6 * TILE, c: '#34d399', r: '#fecdd3', s: 16 }
+        ];
+
+        // Friedliche Deko-Schneemänner
+        snowmenDeco = [
+          { x: 16.5 * TILE, y: 12.2 * TILE },
+          { x: 22.8 * TILE, y: 12.2 * TILE }
+        ];
       }
 
-      const foundCount = state.teddys.filter((t) => t.found).length;
-      document.getElementById("hud-teddys").textContent = `🧸 ${foundCount}/5`;
-      document.getElementById("hud-hearts").textContent = "❤️".repeat(Math.max(0, state.hearts)) || "🖤";
-      document.getElementById("hud-key").textContent = state.key.found ? "🔑 Ja" : "🔑 Nein";
-      const mins = String(Math.floor(state.elapsed / 60)).padStart(2, "0");
-      const secs = String(Math.floor(state.elapsed % 60)).padStart(2, "0");
-      document.getElementById("hud-time").textContent = `⏱️ ${mins}:${secs}`;
-      state.hasKey = state.key.found;
-    }
+      // ============================================================
+      // 4. SPIELZUSTAND, OBJEKTE & GEGNER
+      // ============================================================
+      let state = 'start'; // 'start' | 'playing' | 'gameover' | 'celebrating' | 'won'
+      let elapsedSec = 0;
+      let celebrateTimer = 0;
+      let animTime = 0;
 
-    function draw() {
-      const p = state.player;
-      const camX = Math.max(0, Math.min(COLS * TILE - canvas.width, p.x - canvas.width / 2));
-      const camY = Math.max(0, Math.min(ROWS * TILE - canvas.height, p.y - canvas.height / 2));
+      const playerStart = { x: 19.5 * TILE, y: 15.1 * TILE };
+      const player = {
+        x: playerStart.x,
+        y: playerStart.y,
+        r: 14,
+        speed: 178,
+        dir: 'down', // 'up' | 'down' | 'left' | 'right'
+        moving: false,
+        walkPhase: 0,
+        hearts: 3,
+        maxHearts: 3,
+        invuln: 0,
+        knockVx: 0,
+        knockVy: 0,
+        knockTimer: 0
+      };
 
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.save();
-      ctx.translate(-camX, -camY);
+      const camera = { x: 0, y: 0 };
 
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          const x = c * TILE, y = r * TILE;
-          const t = map[r][c];
-          ctx.fillStyle = t === 3 ? "#6fa8dc" : t === 4 ? "#b9835a" : "#eef6fc";
+      let teddies = [];
+      let goldenKey = null;
+      let heartPickups = [];
+      let enemies = [];
+      let particles = [];
+      let confetti = [];
+      let snowflakes = [];
+
+      function initSnowflakes() {
+        snowflakes = Array.from({ length: 110 }, () => ({
+          x: Math.random() * 1600,
+          y: Math.random() * 1000,
+          r: 1.5 + Math.random() * 3,
+          speedY: 22 + Math.random() * 34,
+          speedX: -12 + Math.random() * 24,
+          alpha: 0.45 + Math.random() * 0.5
+        }));
+      }
+
+      function initEntities() {
+        // 5 versteckte Teddys über die gesamte Welt verteilt
+        teddies = [
+          { id: 1, x: 4.5 * TILE, y: 5.5 * TILE, collected: false, color: '#c08457', bow: '#f472b6', phase: 0.2 },
+          { id: 2, x: 35.5 * TILE, y: 4.5 * TILE, collected: false, color: '#d4a373', bow: '#60a5fa', phase: 1.1 },
+          { id: 3, x: 5.5 * TILE, y: 26.5 * TILE, collected: false, color: '#a47148', bow: '#fb7185', phase: 2.3 },
+          { id: 4, x: 19.5 * TILE, y: 26.5 * TILE, collected: false, color: '#e6ccb2', bow: '#a855f7', phase: 3.4 },
+          { id: 5, x: 33.5 * TILE, y: 12.0 * TILE, collected: false, color: '#b08968', bow: '#34d399', phase: 4.5 }
+        ];
+
+        // 1 goldener Schlüssel in der schwerer erreichbaren Südost-Lichtung
+        goldenKey = {
+          x: 33.5 * TILE,
+          y: 26.5 * TILE,
+          collected: false
+        };
+
+        // 3 zusätzliche Herzen als Pickups
+        heartPickups = [
+          { x: 11.5 * TILE, y: 11.5 * TILE, collected: false, phase: 0 },
+          { x: 28.5 * TILE, y: 21.5 * TILE, collected: false, phase: 1.5 },
+          { x: 15.5 * TILE, y: 23.5 * TILE, collected: false, phase: 3.0 }
+        ];
+
+        // Bewegliche Schneemonster / freche Schneemänner auf Patrouillen-Pfaden
+        enemies = [
+          // Nordwestlicher Waldweg
+          { x: 5.5 * TILE, y: 13.5 * TILE, x1: 5.2 * TILE, y1: 13.5 * TILE, x2: 14.0 * TILE, y2: 13.5 * TILE, speed: 92, dir: 1, r: 16, phase: 0 },
+          // Nordöstlicher Waldweg
+          { x: 25.5 * TILE, y: 13.5 * TILE, x1: 24.8 * TILE, y1: 13.5 * TILE, x2: 34.5 * TILE, y2: 13.5 * TILE, speed: 96, dir: 1, r: 16, phase: 1.2 },
+          // Südwestlicher Weg
+          { x: 6.0 * TILE, y: 23.5 * TILE, x1: 5.2 * TILE, y1: 23.5 * TILE, x2: 14.5 * TILE, y2: 23.5 * TILE, speed: 105, dir: 1, r: 16, phase: 2.0 },
+          // Südliche Mitte (vor Teddy #4)
+          { x: 16.5 * TILE, y: 23.5 * TILE, x1: 15.5 * TILE, y1: 23.5 * TILE, x2: 25.5 * TILE, y2: 23.5 * TILE, speed: 110, dir: 1, r: 16, phase: 0.7 },
+          // Wächter an der Ost-Brücke
+          { x: 28.5 * TILE, y: 17.5 * TILE, x1: 28.5 * TILE, y1: 15.0 * TILE, x2: 28.5 * TILE, y2: 22.8 * TILE, speed: 88, dir: 1, r: 16, phase: 1.9 },
+          // Wächter vor dem goldenen Schlüssel (Südosten)
+          { x: 33.5 * TILE, y: 24.0 * TILE, x1: 30.2 * TILE, y1: 23.5 * TILE, x2: 34.5 * TILE, y2: 23.5 * TILE, speed: 118, dir: 1, r: 16, phase: 2.8 }
+        ];
+
+        gate.open = false;
+        gate.openAnim = 0;
+        particles = [];
+        confetti = [];
+      }
+
+      function resetPlayer(fullReset = false) {
+        player.x = playerStart.x;
+        player.y = playerStart.y;
+        player.dir = 'down';
+        player.hearts = player.maxHearts;
+        player.invuln = 1.4;
+        player.knockTimer = 0;
+        player.knockVx = 0;
+        player.knockVy = 0;
+        if (fullReset) {
+          elapsedSec = 0;
+          initEntities();
+        }
+        updateHUD();
+      }
+
+      // ============================================================
+      // 5. EINGABE (KEYBOARD + TOUCH / MAUS D-PAD)
+      // ============================================================
+      const keys = { up: false, down: false, left: false, right: false };
+
+      function setKeyState(code, isDown) {
+        if (code === 'ArrowUp' || code === 'KeyW') keys.up = isDown;
+        if (code === 'ArrowDown' || code === 'KeyS') keys.down = isDown;
+        if (code === 'ArrowLeft' || code === 'KeyA') keys.left = isDown;
+        if (code === 'ArrowRight' || code === 'KeyD') keys.right = isDown;
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        setKeyState(e.code, true);
+      });
+
+      window.addEventListener('keyup', (e) => {
+        setKeyState(e.code, false);
+      });
+
+      window.addEventListener('blur', () => {
+        keys.up = keys.down = keys.left = keys.right = false;
+      });
+
+      // D-Pad Buttons für Touch & Maus
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        const dir = btn.dataset.dir;
+        const press = (e) => {
+          e.preventDefault();
+          ensureAudio();
+          keys[dir] = true;
+          btn.classList.add('active');
+        };
+        const release = (e) => {
+          e.preventDefault();
+          keys[dir] = false;
+          btn.classList.remove('active');
+        };
+        btn.addEventListener('touchstart', press, { passive: false });
+        btn.addEventListener('touchend', release, { passive: false });
+        btn.addEventListener('touchcancel', release, { passive: false });
+        btn.addEventListener('mousedown', press);
+        btn.addEventListener('mouseup', release);
+        btn.addEventListener('mouseleave', release);
+      });
+
+      // ============================================================
+      // 6. KOLLISIONSPRÜFUNG
+      // ============================================================
+      function isTileSolid(tx, ty) {
+        if (tx < 0 || tx >= COLS || ty < 0 || ty >= ROWS) return true;
+        const tile = map[ty][tx];
+        return (
+          tile === T.WATER ||
+          tile === T.FENCE
+        );
+      }
+
+      function collidesAt(cx, cy, r) {
+        // Tile-Kollision an den 4 Ecken der Bounding-Box
+        const left = cx - r;
+        const right = cx + r;
+        const top = cy - r * 0.6;
+        const bottom = cy + r * 0.9;
+
+        const minTx = Math.floor(left / TILE);
+        const maxTx = Math.floor(right / TILE);
+        const minTy = Math.floor(top / TILE);
+        const maxTy = Math.floor(bottom / TILE);
+
+        for (let ty = minTy; ty <= maxTy; ty++) {
+          for (let tx = minTx; tx <= maxTx; tx++) {
+            if (isTileSolid(tx, ty)) return true;
+
+            // Tannenbäume: Kollision NUR am unteren Stammbereich (nicht an der ganzen Krone!)
+            if (tx >= 0 && tx < COLS && ty >= 0 && ty < ROWS) {
+              const tile = map[ty][tx];
+              if (tile === T.TREE || tile === T.TREE_DECO) {
+                const trunkLeft = tx * TILE + TILE * 0.34;
+                const trunkRight = tx * TILE + TILE * 0.66;
+                const trunkTop = ty * TILE + TILE * 0.56;
+                const trunkBottom = ty * TILE + TILE * 0.94;
+                if (right > trunkLeft && left < trunkRight && bottom > trunkTop && top < trunkBottom) {
+                  return true;
+                }
+              }
+            }
+          }
+        }
+
+        // Häuser-Kollision
+        for (const h of houses) {
+          if (right > h.x + 6 && left < h.x + h.w - 6 && bottom > h.y + h.h * 0.42 && top < h.y + h.h - 4) {
+            return true;
+          }
+        }
+
+        // Verschlossenes Ausgangstor blockiert den Durchgang
+        if (!gate.open) {
+          if (right > gate.x && left < gate.x + gate.w && bottom > gate.y && top < gate.y + gate.h * 0.85) {
+            return true;
+          }
+        }
+
+        return false;
+      }
+
+      // ============================================================
+      // 7. HUD, TOAST & PARTIKEL
+      // ============================================================
+      let toastTimer = null;
+      function showToast(msg, duration = 2600) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), duration);
+      }
+
+      function formatTime(sec) {
+        const s = Math.floor(sec);
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return `${mm}:${ss}`;
+      }
+
+      function updateHUD() {
+        const found = teddies.filter((t) => t.collected).length;
+        hudTeddies.textContent = `${found}/5`;
+
+        let heartsHTML = '';
+        for (let i = 0; i < player.maxHearts; i++) {
+          heartsHTML += `<span class="heart-icon ${i < player.hearts ? '' : 'heart-lost'}">❤️</span>`;
+        }
+        hudHearts.innerHTML = heartsHTML;
+
+        hudKey.textContent = goldenKey && goldenKey.collected ? 'gefunden' : 'nicht gefunden';
+        hudTime.textContent = formatTime(elapsedSec);
+      }
+
+      function spawnBurst(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random() * 0.35;
+          const speed = 50 + Math.random() * 110;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 20,
+            life: 0.6 + Math.random() * 0.4,
+            maxLife: 1.0,
+            size: 3 + Math.random() * 4,
+            color
+          });
+        }
+      }
+
+      function spawnConfettiBurst(x, y) {
+        const colors = ['#f472b6', '#fbbf24', '#60a5fa', '#fb7185', '#a78bfa', '#34d399', '#fff'];
+        for (let i = 0; i < 60; i++) {
+          confetti.push({
+            x: x + (Math.random() - 0.5) * 260,
+            y: y + (Math.random() - 0.5) * 160,
+            vx: (Math.random() - 0.5) * 140,
+            vy: -90 - Math.random() * 140,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 8,
+            w: 6 + Math.random() * 6,
+            h: 4 + Math.random() * 5,
+            color: colors[i % colors.length],
+            isHeart: i % 5 === 0
+          });
+        }
+      }
+
+      // ============================================================
+      // 8. UPDATE-LOGIK
+      // ============================================================
+      function update(dt) {
+        animTime += dt;
+
+        // Sanfter Schnee läuft immer
+        for (const f of snowflakes) {
+          f.y += f.speedY * dt;
+          f.x += (f.speedX + Math.sin(animTime + f.r) * 10) * dt;
+          if (f.y > canvas.clientHeight + 10) {
+            f.y = -10;
+            f.x = Math.random() * canvas.clientWidth;
+          }
+          if (f.x < -10) f.x = canvas.clientWidth + 10;
+          if (f.x > canvas.clientWidth + 10) f.x = -10;
+        }
+
+        // Partikel
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 120 * dt;
+          p.life -= dt;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        if (state === 'celebrating') {
+          celebrateTimer += dt;
+          for (const c of confetti) {
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+            c.vy += 170 * dt;
+            c.rot += c.vrot * dt;
+          }
+          if (celebrateTimer > 2.6) {
+            state = 'won';
+            winTimeText.textContent = `Deine Zeit: ${formatTime(elapsedSec)} • Alle 5 Teddys gerettet!`;
+            winOverlay.classList.remove('hidden');
+          }
+          return;
+        }
+
+        if (state !== 'playing') return;
+
+        // Spielzeit
+        elapsedSec += dt;
+        hudTime.textContent = formatTime(elapsedSec);
+
+        // Unverwundbarkeit runterzählen
+        if (player.invuln > 0) player.invuln = Math.max(0, player.invuln - dt);
+
+        // Bewegung oder Knockback
+        let vx = 0;
+        let vy = 0;
+        if (player.knockTimer > 0) {
+          player.knockTimer -= dt;
+          vx = player.knockVx;
+          vy = player.knockVy;
+          player.moving = false;
+        } else {
+          let dx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+          let dy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
+          if (dx !== 0 || dy !== 0) {
+            const len = Math.hypot(dx, dy);
+            dx /= len;
+            dy /= len;
+            vx = dx * player.speed;
+            vy = dy * player.speed;
+            player.moving = true;
+            player.walkPhase += dt * 11;
+            if (Math.abs(dx) > Math.abs(dy)) {
+              player.dir = dx > 0 ? 'right' : 'left';
+            } else {
+              player.dir = dy > 0 ? 'down' : 'up';
+            }
+          } else {
+            player.moving = false;
+          }
+        }
+
+        // Achsengetrennte Kollisionsauflösung (weiches Entlanggleiten)
+        const nextX = player.x + vx * dt;
+        if (!collidesAt(nextX, player.y, player.r)) {
+          player.x = nextX;
+        }
+        const nextY = player.y + vy * dt;
+        if (!collidesAt(player.x, nextY, player.r)) {
+          player.y = nextY;
+        }
+
+        // Patrouillierende Schneemonster bewegen
+        for (const e of enemies) {
+          const dx = e.x2 - e.x1;
+          const dy = e.y2 - e.y1;
+          const dist = Math.hypot(dx, dy) || 1;
+          const step = e.speed * e.dir * dt;
+          e.x += (dx / dist) * step;
+          e.y += (dy / dist) * step;
+
+          if (dx !== 0) {
+            if (e.x >= Math.max(e.x1, e.x2)) e.dir = -1;
+            if (e.x <= Math.min(e.x1, e.x2)) e.dir = 1;
+          } else {
+            if (e.y >= Math.max(e.y1, e.y2)) e.dir = -1;
+            if (e.y <= Math.min(e.y1, e.y2)) e.dir = 1;
+          }
+
+          // Kollision mit Lenchen
+          if (player.invuln <= 0 && Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r - 2) {
+            player.hearts -= 1;
+            player.invuln = 1.6;
+            const kx = player.x - e.x;
+            const ky = player.y - e.y;
+            const klen = Math.hypot(kx, ky) || 1;
+            player.knockVx = (kx / klen) * 260;
+            player.knockVy = (ky / klen) * 260;
+            player.knockTimer = 0.22;
+            sfxHurt();
+            spawnBurst(player.x, player.y, '#fb7185', 14);
+            updateHUD();
+
+            if (player.hearts <= 0) {
+              state = 'gameover';
+              gameOverOverlay.classList.remove('hidden');
+              return;
+            } else {
+              showToast('Autsch! Ein freches Schneemonster! ⛄');
+            }
+          }
+        }
+
+        // Teddys einsammeln
+        for (const t of teddies) {
+          if (!t.collected && Math.hypot(player.x - t.x, player.y - t.y) < player.r + 22) {
+            t.collected = true;
+            sfxTeddy();
+            spawnBurst(t.x, t.y, '#fbbf24', 18);
+            const count = teddies.filter((x) => x.collected).length;
+            updateHUD();
+            showToast(`Teddy gefunden! (${count}/5) 🧸`);
+            checkGateUnlock();
+          }
+        }
+
+        // Goldenen Schlüssel einsammeln
+        if (!goldenKey.collected && Math.hypot(player.x - goldenKey.x, player.y - goldenKey.y) < player.r + 22) {
+          goldenKey.collected = true;
+          sfxKey();
+          spawnBurst(goldenKey.x, goldenKey.y, '#fde047', 22);
+          updateHUD();
+          showToast('Goldener Schlüssel gefunden! 🔑✨');
+          checkGateUnlock();
+        }
+
+        // Extra-Herzen einsammeln
+        for (const h of heartPickups) {
+          if (!h.collected && player.hearts < player.maxHearts && Math.hypot(player.x - h.x, player.y - h.y) < player.r + 18) {
+            h.collected = true;
+            player.hearts = Math.min(player.maxHearts, player.hearts + 1);
+            sfxHeart();
+            spawnBurst(h.x, h.y, '#f472b6', 14);
+            updateHUD();
+            showToast('+1 Herz aufgefüllt! ❤️');
+          }
+        }
+
+        // Tor-Animation & Ziel erreichen
+        if (gate.open) {
+          gate.openAnim = Math.min(1, gate.openAnim + dt * 1.4);
+          const gx = gate.x + gate.w / 2;
+          const gy = gate.y + gate.h / 2;
+          if (Math.hypot(player.x - gx, player.y - gy) < 42) {
+            state = 'celebrating';
+            celebrateTimer = 0;
+            sfxWin();
+            spawnConfettiBurst(gx, gy);
+            showToast('HURRA! Du hast es geschafft! 🎉', 3000);
+          }
+        }
+
+        // Weiche Kamera
+        const vw = canvas.clientWidth;
+        const vh = canvas.clientHeight;
+        let targetX = player.x - vw / 2;
+        let targetY = player.y - vh / 2;
+        targetX = Math.max(0, Math.min(WORLD_W - vw, targetX));
+        targetY = Math.max(0, Math.min(WORLD_H - vh, targetY));
+        camera.x += (targetX - camera.x) * Math.min(1, dt * 8);
+        camera.y += (targetY - camera.y) * Math.min(1, dt * 8);
+      }
+
+      function checkGateUnlock() {
+        const allTeddies = teddies.every((t) => t.collected);
+        if (allTeddies && goldenKey.collected && !gate.open) {
+          gate.open = true;
+          sfxGateOpen();
+          showToast('Das Nordtor hat sich geöffnet! Schnell dorthin! 🚪✨', 4200);
+        }
+      }
+
+      // ============================================================
+      // 9. ZEICHENFUNKTIONEN (LIEBEVOLLE 2D-GRAFIK)
+      // ============================================================
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r);
+        ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r);
+        ctx.arcTo(x, y, x + w, y, r);
+        ctx.closePath();
+      }
+
+      function drawTile(tx, ty, type) {
+        const x = tx * TILE;
+        const y = ty * TILE;
+
+        if (type === T.SNOW || type === T.TREE || type === T.TREE_DECO || type === T.FENCE) {
+          ctx.fillStyle = (tx + ty) % 2 === 0 ? '#f4f9fd' : '#eef6fc';
           ctx.fillRect(x, y, TILE, TILE);
-          if (t === 1) {
-            ctx.fillStyle = "#2f6b4f";
+          // Dezente Schnee-Glitzerpunkte
+          if ((tx * 17 + ty * 31) % 7 === 0) {
+            ctx.fillStyle = 'rgba(255,255,255,0.9)';
             ctx.beginPath();
-            ctx.moveTo(x + 20, y + 4);
-            ctx.lineTo(x + 35, y + 34);
-            ctx.lineTo(x + 5, y + 34);
-            ctx.closePath();
+            ctx.arc(x + 12 + (tx % 3) * 8, y + 14 + (ty % 3) * 7, 2, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = "#fff";
-            ctx.fillRect(x + 12, y + 18, 16, 5);
           }
-          if (t === 5) {
-            const open = state.key.found && state.teddys.every((td) => td.found);
-            ctx.fillStyle = open ? "#52b788" : "#c97a63";
-            ctx.fillRect(x, y, TILE, TILE);
+        } else if (type === T.PATH || type === T.GATE_FLOOR) {
+          ctx.fillStyle = type === T.GATE_FLOOR ? '#fde68a' : '#f5ebe0';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = type === T.GATE_FLOOR ? '#fcd34d' : '#ede0d4';
+          drawRoundedRect(x + 4, y + 4, 18, 16, 4);
+          ctx.fill();
+          drawRoundedRect(x + 26, y + 22, 18, 18, 4);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x + 1, y + 1, TILE - 2, TILE - 2);
+        } else if (type === T.WATER) {
+          const shimmer = Math.sin(animTime * 2.5 + tx * 0.7 + ty * 0.9) * 0.5 + 0.5;
+          ctx.fillStyle = '#93c5fd';
+          ctx.fillRect(x, y, TILE, TILE);
+          ctx.fillStyle = `rgba(219, 234, 254, ${0.35 + shimmer * 0.35})`;
+          ctx.fillRect(x + 4, y + 8 + shimmer * 6, TILE - 12, 4);
+          ctx.fillRect(x + 14, y + 28 - shimmer * 4, TILE - 20, 3);
+        } else if (type === T.BRIDGE) {
+          ctx.fillStyle = '#93c5fd';
+          ctx.fillRect(x, y, TILE, TILE);
+          // Holzplanken
+          ctx.fillStyle = '#b08968';
+          ctx.fillRect(x, y + 2, TILE, TILE - 4);
+          ctx.strokeStyle = '#7f5539';
+          ctx.lineWidth = 2;
+          for (let px = x + 6; px < x + TILE; px += 12) {
+            ctx.beginPath();
+            ctx.moveTo(px, y + 2);
+            ctx.lineTo(px, y + TILE - 2);
+            ctx.stroke();
           }
+          // Schneekappen am Geländer
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(x, y, 4, TILE);
+          ctx.fillRect(x + TILE - 4, y, 4, TILE);
+        }
+
+        if (type === T.FENCE) {
+          ctx.fillStyle = '#a47148';
+          ctx.fillRect(x + 4, y + 18, TILE - 8, 8);
+          ctx.fillRect(x + 6, y + 10, 7, 26);
+          ctx.fillRect(x + TILE - 13, y + 10, 7, 26);
+          ctx.fillStyle = '#ffffff';
+          drawRoundedRect(x + 4, y + 8, 11, 5, 2);
+          ctx.fill();
+          drawRoundedRect(x + TILE - 15, y + 8, 11, 5, 2);
+          ctx.fill();
         }
       }
 
-      for (const h of houses) {
-        ctx.fillStyle = "#fff3e6";
-        ctx.fillRect(h.c * TILE, h.r * TILE, h.w * TILE, h.h * TILE);
-        ctx.fillStyle = "#d96b8a";
-        ctx.fillRect(h.c * TILE - 4, h.r * TILE - 10, h.w * TILE + 8, 14);
-        ctx.fillStyle = "#ffd166";
-        ctx.fillRect(h.c * TILE + 14, h.r * TILE + 22, 14, 14);
+      function drawTree(tx, ty, decorated) {
+        const cx = tx * TILE + TILE / 2;
+        const cy = ty * TILE + TILE / 2;
+        // Schatten
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 16, 18, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Stamm
+        ctx.fillStyle = '#7c4a2d';
+        ctx.fillRect(cx - 5, cy + 6, 10, 14);
+        // 3 Tannen-Stufen
+        const layers = [
+          { y: cy + 8, w: 22, h: 20, c: '#2d6a4f' },
+          { y: cy - 4, w: 18, h: 18, c: '#40916c' },
+          { y: cy - 15, w: 13, h: 16, c: '#52b788' }
+        ];
+        layers.forEach((l) => {
+          ctx.fillStyle = l.c;
+          ctx.beginPath();
+          ctx.moveTo(cx, l.y - l.h);
+          ctx.lineTo(cx - l.w, l.y);
+          ctx.lineTo(cx + l.w, l.y);
+          ctx.closePath();
+          ctx.fill();
+          // Schneehaube
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(cx, l.y - l.h);
+          ctx.lineTo(cx - l.w * 0.52, l.y - l.h * 0.45);
+          ctx.lineTo(cx + l.w * 0.52, l.y - l.h * 0.45);
+          ctx.closePath();
+          ctx.fill();
+        });
+
+        if (decorated) {
+          const twinkle = Math.sin(animTime * 4 + tx + ty) > 0;
+          const ornaments = [
+            { x: cx - 7, y: cy + 2, c: twinkle ? '#f472b6' : '#fbbf24' },
+            { x: cx + 8, y: cy - 1, c: twinkle ? '#fde047' : '#60a5fa' },
+            { x: cx - 4, y: cy - 9, c: twinkle ? '#fb7185' : '#fff' },
+            { x: cx + 5, y: cy - 13, c: twinkle ? '#a78bfa' : '#f472b6' }
+          ];
+          ornaments.forEach((o) => {
+            ctx.fillStyle = o.c;
+            ctx.beginPath();
+            ctx.arc(o.x, o.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          // Sternchen oben
+          ctx.fillStyle = '#fbbf24';
+          ctx.beginPath();
+          ctx.arc(cx, cy - 31, 3.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // Teddys
-      for (const td of state.teddys) {
-        if (td.found) continue;
-        ctx.fillStyle = "#b57c52";
+      function drawHouse(h) {
+        // Schatten
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.2)';
+        drawRoundedRect(h.x + 6, h.y + h.h - 16, h.w, 22, 10);
+        ctx.fill();
+
+        // Hauswand
+        ctx.fillStyle = h.wall;
+        drawRoundedRect(h.x + 8, h.y + h.h * 0.36, h.w - 16, h.h * 0.64, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#e6ccb2';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Schornstein
+        ctx.fillStyle = '#9c6644';
+        ctx.fillRect(h.x + h.w - 36, h.y + 4, 16, 30);
+        // Rauchwölkchen
+        for (let i = 0; i < 3; i++) {
+          const p = (animTime * 0.6 + h.smoke + i * 0.33) % 1;
+          ctx.fillStyle = `rgba(255,255,255,${(1 - p) * 0.65})`;
+          ctx.beginPath();
+          ctx.arc(h.x + h.w - 28 + Math.sin(p * 6) * 8, h.y - p * 34, 5 + p * 8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Dach
+        ctx.fillStyle = h.roof;
         ctx.beginPath();
-        ctx.arc(td.x, td.y, 11, 0, Math.PI * 2);
+        ctx.moveTo(h.x + h.w / 2, h.y - 4);
+        ctx.lineTo(h.x - 4, h.y + h.h * 0.44);
+        ctx.lineTo(h.x + h.w + 4, h.y + h.h * 0.44);
+        ctx.closePath();
+        ctx.fill();
+        // Schnee auf dem Dach
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(h.x + h.w / 2, h.y - 4);
+        ctx.lineTo(h.x + 12, h.y + h.h * 0.32);
+        ctx.quadraticCurveTo(h.x + h.w / 2, h.y + h.h * 0.22, h.x + h.w - 12, h.y + h.h * 0.32);
+        ctx.closePath();
+        ctx.fill();
+
+        // Warme beleuchtete Fenster
+        const glow = 0.8 + Math.sin(animTime * 2 + h.x) * 0.15;
+        ctx.fillStyle = `rgba(253, 224, 71, ${glow})`;
+        const wx1 = h.x + 22;
+        const wx2 = h.x + h.w - 44;
+        const wy = h.y + h.h * 0.56;
+        [wx1, wx2].forEach((wx) => {
+          drawRoundedRect(wx, wy, 22, 20, 4);
+          ctx.fill();
+          ctx.strokeStyle = '#9c6644';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // Tür
+        ctx.fillStyle = '#b08968';
+        drawRoundedRect(h.x + h.w / 2 - 12, h.y + h.h * 0.62, 24, h.h * 0.38, 6);
+        ctx.fill();
+        // Kranz an der Tür
+        ctx.fillStyle = '#40916c';
+        ctx.beginPath();
+        ctx.arc(h.x + h.w / 2, h.y + h.h * 0.74, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.arc(h.x + h.w / 2, h.y + h.h * 0.7, 2.2, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Schlüssel
-      if (!state.key.found) {
-        ctx.fillStyle = "#f4c430";
+
+      function drawGate() {
+        const cx = gate.x + gate.w / 2;
+        const cy = gate.y + gate.h / 2;
+
+        // Steinpfeiler links & rechts
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        drawRoundedRect(gate.x - 10, gate.y - 16, 18, 56, 6);
+        ctx.fill();
+        ctx.stroke();
+        drawRoundedRect(gate.x + gate.w - 8, gate.y - 16, 18, 56, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Goldener Bogen über dem Tor
+        ctx.strokeStyle = gate.open ? '#fbbf24' : '#f472b6';
+        ctx.lineWidth = 6;
         ctx.beginPath();
-        ctx.arc(state.key.x, state.key.y, 9, 0, Math.PI * 2);
+        ctx.arc(cx, gate.y + 8, gate.w / 2 + 2, Math.PI, 0);
+        ctx.stroke();
+
+        // Torflügel
+        const swing = gate.openAnim * 28;
+        ctx.fillStyle = gate.open ? '#fde68a' : '#f9a8d4';
+        ctx.strokeStyle = gate.open ? '#d97706' : '#db2777';
+        ctx.lineWidth = 2.5;
+        // Linker Flügel
+        drawRoundedRect(gate.x + 4 - swing, gate.y + 4, gate.w / 2 - 6, 36, 6);
+        ctx.fill();
+        ctx.stroke();
+        // Rechter Flügel
+        drawRoundedRect(gate.x + gate.w / 2 + 2 + swing, gate.y + 4, gate.w / 2 - 6, 36, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        // Schloss oder Leucht-Stern
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(gate.open ? '✨' : '🔒', cx, gate.y + 22);
+      }
+
+      function drawLantern(l) {
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(l.x - 2, l.y - 16, 4, 24);
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(l.x, l.y - 18, 5, 0, Math.PI * 2);
+        ctx.fill();
+        const grad = ctx.createRadialGradient(l.x, l.y - 18, 2, l.x, l.y - 18, 26);
+        grad.addColorStop(0, 'rgba(253, 224, 71, 0.45)');
+        grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(l.x, l.y - 18, 26, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Extra-Herzen
-      for (const eh of state.extraHearts) {
-        if (eh.taken) continue;
-        ctx.fillStyle = "#ff4d8d";
+
+      function drawStringLights() {
+        stringLights.forEach((s) => {
+          ctx.strokeStyle = 'rgba(100, 116, 139, 0.5)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(s.x1, s.y1 - 18);
+          ctx.quadraticCurveTo((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2 + 8, s.x2, s.y2 - 18);
+          ctx.stroke();
+
+          const steps = 10;
+          const colors = ['#f472b6', '#fde047', '#93c5fd', '#fff'];
+          for (let i = 1; i < steps; i++) {
+            const t = i / steps;
+            const px = s.x1 + (s.x2 - s.x1) * t;
+            const py = (1 - t) * (1 - t) * (s.y1 - 18) + 2 * (1 - t) * t * ((s.y1 + s.y2) / 2 + 8) + t * t * (s.y2 - 18);
+            const alpha = 0.65 + Math.sin(animTime * 4 + i) * 0.35;
+            ctx.fillStyle = colors[i % colors.length];
+            ctx.globalAlpha = alpha;
+            ctx.beginPath();
+            ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        });
+      }
+
+      function drawGift(g) {
+        ctx.fillStyle = g.c;
+        drawRoundedRect(g.x - g.s / 2, g.y - g.s / 2, g.s, g.s, 3);
+        ctx.fill();
+        ctx.fillStyle = g.r;
+        ctx.fillRect(g.x - 2, g.y - g.s / 2, 4, g.s);
+        ctx.fillRect(g.x - g.s / 2, g.y - 2, g.s, 4);
+      }
+
+      function drawSnowmanDeco(s) {
+        ctx.fillStyle = 'rgba(148,163,184,0.28)';
         ctx.beginPath();
-        ctx.arc(eh.x, eh.y, 8, 0, Math.PI * 2);
+        ctx.ellipse(s.x, s.y + 14, 14, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y + 4, 12, 0, Math.PI * 2);
+        ctx.arc(s.x, s.y - 10, 8.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Schal
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(s.x - 7, s.y - 3, 14, 4);
+        // Nase & Augen
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y - 9, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(s.x - 3, s.y - 12, 1.4, 0, Math.PI * 2);
+        ctx.arc(s.x + 3, s.y - 12, 1.4, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Schneemonster
-      for (const en of state.enemies) {
-        ctx.fillStyle = "#ffffff";
+
+      // Niedlichen Teddybären auf Canvas zeichnen
+      function drawTeddy(x, y, color = '#c08457', bow = '#f472b6', bob = 0, scale = 1) {
+        ctx.save();
+        ctx.translate(x, y + bob);
+        ctx.scale(scale, scale);
+
+        // Schatten
+        ctx.fillStyle = 'rgba(148,163,184,0.3)';
         ctx.beginPath();
-        ctx.arc(en.x, en.y, 14, 0, Math.PI * 2);
+        ctx.ellipse(0, 14, 13, 5, 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.fillStyle = "#222";
-        ctx.fillRect(en.x - 6, en.y - 4, 4, 4);
-        ctx.fillRect(en.x + 2, en.y - 4, 4, 4);
+
+        // Körper
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(0, 5, 11, 10, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Heller Bauch
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.ellipse(0, 6, 6, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pfoten
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(-10, 3, 4.5, 0, Math.PI * 2);
+        ctx.arc(10, 3, 4.5, 0, Math.PI * 2);
+        ctx.arc(-6, 12, 4.5, 0, Math.PI * 2);
+        ctx.arc(6, 12, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Kopf & Ohren
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(-8, -14, 4.8, 0, Math.PI * 2);
+        ctx.arc(8, -14, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, -7, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Schnauze
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath();
+        ctx.ellipse(0, -4.5, 4.8, 3.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Nase & Augen
+        ctx.fillStyle = '#4a2c40';
+        ctx.beginPath();
+        ctx.arc(-3.8, -8.5, 1.5, 0, Math.PI * 2);
+        ctx.arc(3.8, -8.5, 1.5, 0, Math.PI * 2);
+        ctx.arc(0, -5.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Süße Schleife am Hals
+        ctx.fillStyle = bow;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-5, -3);
+        ctx.lineTo(-5, 3);
+        ctx.closePath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(5, -3);
+        ctx.lineTo(5, 3);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
       }
 
-      // Lenchen
-      const bob = Math.sin(p.step) * 2.5;
-      ctx.globalAlpha = p.invuln > 0 && Math.floor(p.invuln / 5) % 2 === 0 ? 0.5 : 1;
-      ctx.fillStyle = "#ff7eb6";
-      ctx.fillRect(p.x - 10, p.y - 2 + bob, 20, 18);
-      ctx.fillStyle = "#ffe0cc";
-      ctx.beginPath();
-      ctx.arc(p.x, p.y - 10 + bob, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#6b3e26";
-      ctx.fillRect(p.x - 12, p.y - 14 + bob, 24, 9);
-      ctx.fillStyle = "#ff477e";
-      ctx.fillRect(p.x - 5, p.y - 24 + bob, 10, 6);
-      ctx.globalAlpha = 1;
+      // Goldenen Schlüssel zeichnen
+      function drawGoldenKey(x, y) {
+        const bob = Math.sin(animTime * 4.5) * 4;
+        ctx.save();
+        ctx.translate(x, y + bob);
 
-      ctx.restore();
-
-      // Schnee
-      ctx.fillStyle = "rgba(255,255,255,0.85)";
-      for (const s of state.snow) {
-        s.y += s.s;
-        if (s.y > canvas.height) { s.y = -4; s.x = Math.random() * canvas.width; }
+        // Glitzer-Aura
+        const grad = ctx.createRadialGradient(0, 0, 3, 0, 0, 26);
+        grad.addColorStop(0, 'rgba(253, 224, 71, 0.75)');
+        grad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = grad;
         ctx.beginPath();
-        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.arc(0, 0, 26, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.rotate(-0.4);
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 3;
+        ctx.fillStyle = '#fbbf24';
+        // Ring
+        ctx.beginPath();
+        ctx.arc(-8, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Loch
+        ctx.fillStyle = '#fff9f0';
+        ctx.beginPath();
+        ctx.arc(-8, 0, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        // Schaft & Zähne
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(0, -2.5, 18, 5);
+        ctx.fillRect(10, 2.5, 4, 5);
+        ctx.fillRect(15, 2.5, 4, 6);
+        ctx.restore();
       }
-    }
 
-    document.getElementById("start-btn").addEventListener("click", () => {
-      state.started = true;
-      state.startTime = performance.now();
-      document.getElementById("start-screen").style.display = "none";
-    });
+      function drawHeartPickup(x, y, phase) {
+        const bob = Math.sin(animTime * 4 + phase) * 3.5;
+        ctx.save();
+        ctx.translate(x, y + bob);
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(0, 8);
+        ctx.bezierCurveTo(-12, 0, -12, -10, -5, -10);
+        ctx.bezierCurveTo(-1, -10, 0, -6, 0, -6);
+        ctx.bezierCurveTo(0, -6, 1, -10, 5, -10);
+        ctx.bezierCurveTo(12, -10, 12, 0, 0, 8);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.65)';
+        ctx.beginPath();
+        ctx.arc(-4.5, -5, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
-    document.getElementById("retry-btn").addEventListener("click", () => {
-      state.hearts = 3;
-      state.player.x = 17.5 * TILE;
-      state.player.y = 21.5 * TILE;
-      state.player.invuln = 60;
-      document.getElementById("overlay").style.display = "none";
-    });
+      // Freches Schneemonster zeichnen
+      function drawEnemy(e) {
+        const hop = Math.abs(Math.sin(animTime * 6 + e.phase)) * 4;
+        ctx.save();
+        ctx.translate(e.x, e.y - hop);
 
-    document.getElementById("open-gift-btn").addEventListener("click", () => {
-      document.getElementById("pdf-box").style.display = "block";
-    });
+        // Schatten
+        ctx.fillStyle = 'rgba(71, 85, 105, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(0, 15 + hop, 15, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
 
-    function loop() {
-      update();
-      draw();
+        // Körper (leicht bläulicher Schnee)
+        ctx.fillStyle = '#e0f2fe';
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 4, 14, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Kopf
+        ctx.beginPath();
+        ctx.arc(0, -10, 10.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Freche Augenbrauen & Augen
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-4, -10, 2, 0, Math.PI * 2);
+        ctx.arc(4, -10, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-7, -14);
+        ctx.lineTo(-1, -12);
+        ctx.moveTo(7, -14);
+        ctx.lineTo(1, -12);
+        ctx.stroke();
+
+        // Karottennase
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(0, -8);
+        ctx.lineTo(7, -6);
+        ctx.lineTo(0, -4);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // LENCHEN – detaillierte 2D-Spielfigur
+      function drawLenchen() {
+        if (player.invuln > 0 && Math.floor(player.invuln * 14) % 2 === 0) {
+          ctx.globalAlpha = 0.45;
+        }
+
+        const bob = player.moving ? Math.abs(Math.sin(player.walkPhase)) * 3 : Math.sin(animTime * 3) * 1;
+        const swing = player.moving ? Math.sin(player.walkPhase) * 5 : 0;
+        const hairSway = player.moving ? Math.sin(player.walkPhase) * 2.5 : Math.sin(animTime * 2) * 1;
+
+        ctx.save();
+        ctx.translate(player.x, player.y);
+
+        // Bodenschatten
+        ctx.fillStyle = 'rgba(131, 24, 67, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(0, 16, 13, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.translate(0, -bob);
+
+        // Stiefel / Beine
+        ctx.fillStyle = '#5c3a21';
+        ctx.beginPath();
+        ctx.ellipse(-4.5, 13 + swing * 0.4, 3.8, 3.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(4.5, 13 - swing * 0.4, 3.8, 3.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lange braune Haare (hinten)
+        ctx.fillStyle = '#5c341d';
+        ctx.beginPath();
+        ctx.moveTo(-11, -12);
+        ctx.quadraticCurveTo(-13 + hairSway, 2, -9 + hairSway, 10);
+        ctx.lineTo(9 + hairSway, 10);
+        ctx.quadraticCurveTo(13 + hairSway, 2, 11, -12);
+        ctx.closePath();
+        ctx.fill();
+
+        // Rosa Wintermantel
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.moveTo(-7, -3);
+        ctx.lineTo(7, -3);
+        ctx.lineTo(12, 11);
+        ctx.lineTo(-12, 11);
+        ctx.closePath();
+        ctx.fill();
+        // Weißer Pelzsaum unten
+        ctx.fillStyle = '#ffffff';
+        drawRoundedRect(-12.5, 8.5, 25, 4, 2);
+        ctx.fill();
+
+        // Arme
+        ctx.fillStyle = '#f472b6';
+        ctx.beginPath();
+        ctx.ellipse(-9, 2 + swing * 0.35, 3.2, 6, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(9, 2 - swing * 0.35, 3.2, 6, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        // Kleine weiße Fäustlinge
+        ctx.fillStyle = '#fff1f2';
+        ctx.beginPath();
+        ctx.arc(-10, 6 + swing * 0.35, 2.8, 0, Math.PI * 2);
+        ctx.arc(10, 6 - swing * 0.35, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Creme/Rosa Schal
+        ctx.fillStyle = '#fef3c7';
+        drawRoundedRect(-8.5, -4, 17, 5, 2.5);
+        ctx.fill();
+
+        // Kopf
+        ctx.fillStyle = '#ffe5d9';
+        ctx.beginPath();
+        ctx.arc(0, -11, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pony & braune Haar-Oberseite
+        ctx.fillStyle = '#6f4024';
+        ctx.beginPath();
+        ctx.arc(0, -13, 10.5, Math.PI, 0);
+        ctx.lineTo(10.5, -9);
+        ctx.quadraticCurveTo(5, -15, 0, -12);
+        ctx.quadraticCurveTo(-5, -15, -10.5, -9);
+        ctx.closePath();
+        ctx.fill();
+
+        // Gesicht (je nach Richtung)
+        if (player.dir !== 'up') {
+          const faceShiftX = player.dir === 'left' ? -3 : player.dir === 'right' ? 3 : 0;
+          ctx.fillStyle = '#3b1d2a';
+          ctx.beginPath();
+          ctx.arc(-3.5 + faceShiftX, -10, 1.5, 0, Math.PI * 2);
+          ctx.arc(3.5 + faceShiftX, -10, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+          // Rosige Bäckchen
+          ctx.fillStyle = 'rgba(244, 114, 182, 0.55)';
+          ctx.beginPath();
+          ctx.ellipse(-6 + faceShiftX, -7.8, 2.3, 1.3, 0, 0, Math.PI * 2);
+          ctx.ellipse(6 + faceShiftX, -7.8, 2.3, 1.3, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Süße rosa/rote Schleife im Haar
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.moveTo(4, -20);
+        ctx.lineTo(-1, -24);
+        ctx.lineTo(-1, -17);
+        ctx.closePath();
+        ctx.moveTo(4, -20);
+        ctx.lineTo(9, -24);
+        ctx.lineTo(9, -17);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fda4af';
+        ctx.beginPath();
+        ctx.arc(4, -20, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+        ctx.globalAlpha = 1;
+      }
+
+      // Kleiner goldener Wegweiser-Pfeil zum geöffneten Tor
+      function drawGateArrow() {
+        if (!gate.open || state !== 'playing') return;
+        const gx = gate.x + gate.w / 2;
+        const gy = gate.y + gate.h / 2;
+        const dx = gx - player.x;
+        const dy = gy - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 140) return;
+        const angle = Math.atan2(dy, dx);
+        const ax = player.x + Math.cos(angle) * 52;
+        const ay = player.y + Math.sin(angle) * 52;
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(angle);
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(12, 0);
+        ctx.lineTo(-8, -8);
+        ctx.lineTo(-4, 0);
+        ctx.lineTo(-8, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function render() {
+        const vw = canvas.clientWidth;
+        const vh = canvas.clientHeight;
+        ctx.clearRect(0, 0, vw, vh);
+
+        ctx.save();
+        ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
+
+        // Sichtbare Tiles zeichnen
+        const startTx = Math.max(0, Math.floor(camera.x / TILE) - 1);
+        const endTx = Math.min(COLS - 1, Math.ceil((camera.x + vw) / TILE) + 1);
+        const startTy = Math.max(0, Math.floor(camera.y / TILE) - 1);
+        const endTy = Math.min(ROWS - 1, Math.ceil((camera.y + vh) / TILE) + 1);
+
+        for (let ty = startTy; ty <= endTy; ty++) {
+          for (let tx = startTx; tx <= endTx; tx++) {
+            drawTile(tx, ty, map[ty][tx]);
+          }
+        }
+
+        // Häuser
+        houses.forEach(drawHouse);
+        // Ausgangstor
+        drawGate();
+        // Geschenke & Deko-Schneemänner
+        gifts.forEach(drawGift);
+        snowmenDeco.forEach(drawSnowmanDeco);
+
+        // Bäume
+        for (let ty = startTy; ty <= endTy; ty++) {
+          for (let tx = startTx; tx <= endTx; tx++) {
+            const tile = map[ty][tx];
+            if (tile === T.TREE) drawTree(tx, ty, false);
+            else if (tile === T.TREE_DECO) drawTree(tx, ty, true);
+          }
+        }
+
+        // Laternen & Lichterketten
+        lanterns.forEach(drawLantern);
+        drawStringLights();
+
+        // Pickups
+        heartPickups.forEach((h) => {
+          if (!h.collected) drawHeartPickup(h.x, h.y, h.phase);
+        });
+        if (!goldenKey.collected) drawGoldenKey(goldenKey.x, goldenKey.y);
+
+        // Teddys (entweder versteckt in der Welt oder beim Finale um Lenchen tanzend)
+        if (state === 'celebrating' || state === 'won') {
+          teddies.forEach((t, i) => {
+            const angle = animTime * 2.5 + (i * Math.PI * 2) / teddies.length;
+            const rx = player.x + Math.cos(angle) * 58;
+            const ry = player.y + Math.sin(angle) * 42;
+            drawTeddy(rx, ry, t.color, t.bow, Math.sin(animTime * 8 + i) * 6, 1.05);
+          });
+        } else {
+          teddies.forEach((t) => {
+            if (!t.collected) {
+              drawTeddy(t.x, t.y, t.color, t.bow, Math.sin(animTime * 3.5 + t.phase) * 3, 1.0);
+            }
+          });
+        }
+
+        // Gegner
+        enemies.forEach(drawEnemy);
+
+        // Spielfigur Lenchen
+        drawLenchen();
+        drawGateArrow();
+
+        // Funken-Partikel
+        particles.forEach((p) => {
+          ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // Konfetti beim Finale
+        confetti.forEach((c) => {
+          ctx.save();
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = c.color;
+          if (c.isHeart) {
+            ctx.font = '14px sans-serif';
+            ctx.fillText('❤️', -7, 5);
+          } else {
+            ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+          }
+          ctx.restore();
+        });
+
+        ctx.restore();
+
+        // Sanft fallender Schnee über dem Bildschirm
+        snowflakes.forEach((f) => {
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // ============================================================
+      // 10. CANVAS-GRÖSSE & HAUPTSCHLEIFE
+      // ============================================================
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        canvas.width = vw * dpr;
+        canvas.height = vh * dpr;
+        canvas.style.width = vw + 'px';
+        canvas.style.height = vh + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      // ============================================================
+      // 11. BUTTON-EVENTS
+      // ============================================================
+      document.getElementById('btn-start').addEventListener('click', () => {
+        ensureAudio();
+        startOverlay.classList.add('hidden');
+        state = 'playing';
+        showToast('Viel Glück, Lenchen! Finde alle 5 Teddys & den Schlüssel! 🧸');
+      });
+
+      document.getElementById('btn-retry-checkpoint').addEventListener('click', () => {
+        ensureAudio();
+        gameOverOverlay.classList.add('hidden');
+        resetPlayer(false);
+        state = 'playing';
+        showToast('Auf ein Neues, Lenchen! ❤️');
+      });
+
+      document.getElementById('btn-restart-full').addEventListener('click', () => {
+        ensureAudio();
+        gameOverOverlay.classList.add('hidden');
+        resetPlayer(true);
+        state = 'playing';
+        showToast('Neues Abenteuer gestartet! ✨');
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+      });
+
+      document.getElementById('btn-open-gift').addEventListener('click', () => {
+        pdfOverlay.classList.remove('hidden');
+      });
+
+      const closePdf = () => pdfOverlay.classList.add('hidden');
+      document.getElementById('btn-close-pdf').addEventListener('click', closePdf);
+      document.getElementById('btn-close-pdf-bottom').addEventListener('click', closePdf);
+
+      // Start
+      buildWorld();
+      initSnowflakes();
+      initEntities();
+      resizeCanvas();
+      // Kamera initial auf Lenchen zentrieren
+      camera.x = Math.max(0, player.x - window.innerWidth / 2);
+      camera.y = Math.max(0, player.y - window.innerHeight / 2);
+      updateHUD();
       requestAnimationFrame(loop);
-    }
-    loop();
+    })();
   </script>
 </body>
 </html>
